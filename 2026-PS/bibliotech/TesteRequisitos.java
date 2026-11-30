@@ -1,10 +1,8 @@
 public class TesteRequisitos {
 
-    // Dois contadores da classe: somam o resultado de todas as verificacoes.
     private static int passaram = 0;
     private static int falharam = 0;
 
-    // Confere uma condicao. Quem compara e o programa, nao os seus olhos.
     private static void verificar(String requisito, boolean condicao) {
         if (condicao) {
             passaram = passaram + 1;
@@ -34,16 +32,6 @@ public class TesteRequisitos {
         verificar("RF03 titulo fora do acervo nao e encontrado",
             biblioteca.buscarLivro("O Cortico") == null);
 
-        // RF04: registrar a devolucao e atualizar disponibilidades.
-        verificar("RF04 devolucao de livro emprestado e aceita",
-            biblioteca.devolver("Dom Casmurro"));
-
-        verificar("RF04 livro devolvido volta a ficar disponivel",
-            dom.estaDisponivel());
-
-        verificar("RF04 segunda devolucao do mesmo livro e recusada",
-            !biblioteca.devolver("Dom Casmurro"));
-
         // RF05: registrar o emprestimo e recusar o que nao pode.
         verificar("RF05 emprestimo de livro disponivel e aceito",
             biblioteca.emprestar("Dom Casmurro", "2026010"));
@@ -59,6 +47,17 @@ public class TesteRequisitos {
 
         verificar("RF05 leitor no limite e recusado",
             !biblioteca.emprestar("Capitaes da Areia", "2026010"));
+
+        // RF04: registrar a devolucao e atualizar disponibilidades.
+        verificar("RF04 devolucao de livro emprestado e aceita",
+            biblioteca.devolver("Dom Casmurro"));
+
+        verificar("RF04 livro devolvido volta a ficar disponivel",
+            dom.estaDisponivel());
+
+        verificar("RF04 segunda devolucao do mesmo livro e recusada",
+            !biblioteca.devolver("Dom Casmurro"));
+
         System.out.println();
         System.out.println(passaram + " passaram, " + falharam + " falharam.");
     }

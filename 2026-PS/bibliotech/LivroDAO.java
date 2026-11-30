@@ -9,106 +9,96 @@ public class LivroDAO {
 
     public boolean adicionarLivro(String titulo, String autor, int ano) {
         String sql = "INSERT INTO livros (titulo, autor, ano) VALUES (?, ?, ?)";
-
         try (Connection conexao = Conexao.conectar();
              PreparedStatement comando = conexao.prepareStatement(sql)) {
-
             comando.setString(1, titulo);
             comando.setString(2, autor);
             comando.setInt(3, ano);
-
-            int linhas = comando.executeUpdate();
-            return linhas > 0;
-
+            return comando.executeUpdate() > 0;
         } catch (SQLException e) {
-            System.out.println("Erro ao adicionar livro: " + e.getMessage());
-            return false;
+            throw new PersistenciaException("Não foi possível cadastrar o livro.", e);
         }
     }
 
-    public boolean atualizarLivro(int id, String titulo, String autor, int ano) {
-        String sql = "UPDATE livros SET titulo = ?, autor = ?, ano = ? WHERE id = ?";
-
-        try (Connection conexao = Conexao.conectar();
-             PreparedStatement comando = conexao.prepareStatement(sql)) {
-
-            comando.setString(1, titulo);
-            comando.setString(2, autor);
-            comando.setInt(3, ano);
-            comando.setInt(4, id);
-
-            int linhas = comando.executeUpdate();
-            return linhas > 0;
-
-        } catch (SQLException e) {
-            System.out.println("Erro ao atualizar livro: " + e.getMessage());
-            return false;
-        }
-    }
-
-    public boolean excluirLivro(int id) {
-        String sql = "DELETE FROM livros WHERE id = ?";
-
-        try (Connection conexao = Conexao.conectar();
-             PreparedStatement comando = conexao.prepareStatement(sql)) {
-
-            comando.setInt(1, id);
-            int linhas = comando.executeUpdate();
-            return linhas > 0;
-
-        } catch (SQLException e) {
-            System.out.println("Erro ao excluir livro: " + e.getMessage());
-            return false;
-        }
-    }
-
-    // MÉTODOS DA AULA 43 (Necessários para a Aula 44)
     public List<Livro> listarLivros() {
         List<Livro> livros = new ArrayList<>();
         String sql = "SELECT id, titulo, autor, ano FROM livros ORDER BY titulo";
-
         try (Connection conexao = Conexao.conectar();
              PreparedStatement comando = conexao.prepareStatement(sql);
              ResultSet resultado = comando.executeQuery()) {
-
             while (resultado.next()) {
-                int id = resultado.getInt("id");
-                String titulo = resultado.getString("titulo");
-                String autor = resultado.getString("autor");
-                int ano = resultado.getInt("ano");
-
-                livros.add(new Livro(id, titulo, autor, ano));
+                livros.add(montar(resultado));
             }
-
         } catch (SQLException e) {
-            System.out.println("Erro ao listar livros: " + e.getMessage());
+            throw new PersistenciaException("Não foi possível listar os livros.", e);
         }
-
         return livros;
     }
 
     public Livro buscarLivroPorId(int id) {
         String sql = "SELECT id, titulo, autor, ano FROM livros WHERE id = ?";
-
         try (Connection conexao = Conexao.conectar();
              PreparedStatement comando = conexao.prepareStatement(sql)) {
-
             comando.setInt(1, id);
-
             try (ResultSet resultado = comando.executeQuery()) {
                 if (resultado.next()) {
-                    String titulo = resultado.getString("titulo");
-                    String autor = resultado.getString("autor");
-                    int ano = resultado.getInt("ano");
-
-                    return new Livro(id, titulo, autor, ano);
+                    return montar(resultado);
                 }
             }
-
         } catch (SQLException e) {
-            System.out.println("Erro ao buscar livro por ID: " + e.getMessage());
+            throw new PersistenciaException("Não foi possível buscar o livro por ID.", e);
         }
-
         return null;
+    }
+
+    public List<Livro> buscarLivrosPorTitulo(String termo) {
+        List<Livro> livros = new ArrayList<>();
+        String sql = "SELECT id, titulo, autor, ano FROM livros WHERE titulo LIKE ? ORDER BY titulo";
+        try (Connection conexao = Conexao.conectar();
+             PreparedStatement comando = conexao.prepareStatement(sql)) {
+            comando.setString(1, "%" + termo + "%");
+            try (ResultSet resultado = comando.executeQuery()) {
+                while (resultado.next()) {
+                    livros.add(montar(resultado));
+                }
+            }
+        } catch (SQLException e) {
+            throw new PersistenciaException("Não foi possível buscar livros por título.", e);
+        }
+        return livros;
+    }
+
+    public boolean atualizarLivro(int id, String titulo, String autor, int ano) {
+        String sql = "UPDATE livros SET titulo = ?, autor = ?, ano = ? WHERE id = ?";
+        try (Connection conexao = Conexao.conectar();
+             PreparedStatement comando = conexao.prepareStatement(sql)) {
+            comando.setString(1, titulo);
+            comando.setString(2, autor);
+            comando.setInt(3, ano);
+            comando.setInt(4, id);
+            return comando.executeUpdate() > 0;
+        } catch (SQLException e) {
+            throw new PersistenciaException("Não foi possível atualizar o livro.", e);
+        }
+    }
+
+    public boolean excluirLivro(int id) {
+        String sql = "DELETE FROM livros WHERE id = ?";
+        try (Connection conexao = Conexao.conectar();
+             PreparedStatement comando = conexao.prepareStatement(sql)) {
+            comando.setInt(1, id);
+            return comando.executeUpdate() > 0;
+        } catch (SQLException e) {
+            throw new PersistenciaException("Não foi possível excluir o livro.", e);
+        }
+    }
+
+    private Livro montar(ResultSet resultado) throws SQLException {
+        return new Livro(
+            resultado.getInt("id"),
+            resultado.getString("titulo"),
+            resultado.getString("autor"),
+            resultado.getInt("ano")
+        );
     }
 }

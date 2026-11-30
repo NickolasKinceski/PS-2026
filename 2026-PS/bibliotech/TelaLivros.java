@@ -6,130 +6,77 @@ import java.util.List;
 public class TelaLivros extends JFrame {
 
     private final LivroDAO dao = new LivroDAO();
-
     private final DefaultTableModel modelo;
-    private final JTable tabela;
-
-    private final JTextField campoId = new JTextField(8);
+    private final JTextField campoBusca = new JTextField(18);
     private final JLabel status = new JLabel("Pronto.");
 
     public TelaLivros() {
-
-        setTitle("BiblioTech - Consulta de Livros");
-        setSize(850, 450);
+        setTitle("BiblioTech - Livros");
+        setSize(820, 420);
         setLocationRelativeTo(null);
-
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
         setLayout(new BorderLayout(8, 8));
 
-        modelo = new DefaultTableModel(
-            new Object[]{"ID", "Título", "Autor", "Ano"}, 0
-        ) {
+        modelo = new DefaultTableModel(new Object[]{"ID", "Título", "Autor", "Ano"}, 0) {
             @Override
             public boolean isCellEditable(int linha, int coluna) {
                 return false;
             }
         };
 
-        tabela = new JTable(modelo);
+        add(new JScrollPane(new JTable(modelo)), BorderLayout.CENTER);
 
-        add(new JScrollPane(tabela), BorderLayout.CENTER);
+        JPanel topo = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        JButton botaoBuscar = new JButton("Buscar");
+        JButton botaoTodos = new JButton("Mostrar todos");
+        JButton botaoNovo = new JButton("Novo livro");
 
-        JPanel controles = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        topo.add(new JLabel("Título:"));
+        topo.add(campoBusca);
+        topo.add(botaoBuscar);
+        topo.add(botaoTodos);
+        topo.add(botaoNovo);
 
-        JButton atualizar = new JButton("Atualizar listagem");
-        JButton buscar = new JButton("Buscar por ID");
-        JButton mostrarTodos = new JButton("Mostrar todos");
-        JButton limpar = new JButton("Limpar");
-
-        controles.add(new JLabel("ID do livro:"));
-        controles.add(campoId);
-        controles.add(buscar);
-        controles.add(limpar);
-        controles.add(atualizar);
-        controles.add(mostrarTodos);
-
-        add(controles, BorderLayout.NORTH);
+        add(topo, BorderLayout.NORTH);
         add(status, BorderLayout.SOUTH);
 
-        atualizar.addActionListener(e -> carregarLivros());
-        mostrarTodos.addActionListener(e -> carregarLivros());
-        buscar.addActionListener(e -> buscarLivro());
-        campoId.addActionListener(e -> buscarLivro());
+        botaoBuscar.addActionListener(e -> buscar());
+        botaoTodos.addActionListener(e -> carregarTodos());
+        botaoNovo.addActionListener(e -> new TelaCadastroLivro(this, dao, this::carregarTodos).setVisible(true));
 
-        limpar.addActionListener(e -> {
-            campoId.setText("");
-            carregarLivros();
-        });
-
-        carregarLivros();
+        carregarTodos();
     }
 
-    private void carregarLivros() {
-        modelo.setRowCount(0);
-
-        List<Livro> livros = dao.listarLivros();
-
-        if (livros != null) {
-            for (Livro livro : livros) {
-                adicionarLinha(livro);
-            }
-            status.setText("Livros apresentados: " + livros.size());
-        } else {
-            status.setText("Erro ao carregar livros do banco.");
-        }
-    }
-
-    private void adicionarLinha(Livro livro) {
-        modelo.addRow(new Object[]{
-            livro.getId(),
-            livro.getTitulo(),
-            livro.getAutor(),
-            livro.getAno()
-        });
-    }
-
-    private void buscarLivro() {
-        String texto = campoId.getText().trim();
-        int id;
-
+    private void carregarTodos() {
         try {
-            id = Integer.parseInt(texto);
-
-            if (id <= 0) {
-                throw new NumberFormatException();
-            }
-
-        } catch (NumberFormatException ex) {
-            JOptionPane.showMessageDialog(
-                this,
-                "Informe um ID inteiro positivo.",
-                "Entrada inválida",
-                JOptionPane.WARNING_MESSAGE
-            );
-            return;
+            preencherTabela(dao.listarLivros());
+        } catch (PersistenciaException e) {
+            avisarBancoFora();
         }
+    }
 
-        Livro livro = dao.buscarLivroPorId(id);
+    private void buscar() {
+        try {
+            preencherTabela(dao.buscarLivrosPorTitulo(campoBusca.getText().trim()));
+        } catch (PersistenciaException e) {
+            avisarBancoFora();
+        }
+    }
+
+    private void preencherTabela(List<Livro> livros) {
         modelo.setRowCount(0);
-
-        if (livro == null) {
-            status.setText("Nenhum livro encontrado para o ID " + id);
-            JOptionPane.showMessageDialog(
-                this,
-                "Livro não encontrado.",
-                "Aviso",
-                JOptionPane.INFORMATION_MESSAGE
-            );
-        } else {
-            adicionarLinha(livro);
-            status.setText("Livro encontrado: " + livro.getTitulo() + " (Total: 1)");
+        for (Livro livro : livros) {
+            modelo.addRow(new Object[]{livro.getId(), livro.getTitulo(), livro.getAutor(), livro.getAno()});
         }
+        status.setText("Livros exibidos: " + livros.size());
+    }
+
+    private void avisarBancoFora() {
+        status.setText("Erro ao consultar o banco.");
+        JOptionPane.showMessageDialog(this, "Não foi possível falar com o banco. Verifique a conexão com o MariaDB.", "Erro de conexão", JOptionPane.ERROR_MESSAGE);
     }
 
     public static void main(String[] args) {
-        SwingUtilities.invokeLater(() -> {
-            new TelaLivros().setVisible(true);
-        });
+        SwingUtilities.invokeLater(() -> new TelaLivros().setVisible(true));
     }
 }
